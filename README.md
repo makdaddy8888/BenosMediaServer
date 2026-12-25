@@ -26,10 +26,10 @@ The GTX 1070 supports H.264 and HEVC NVENC, including HEVC Main10 encoding. It d
 | Area | Initial direction |
 |---|---|
 | Windows host / service | .NET (current supported LTS) |
-| Desktop administration | WPF or WinUI; decide after a small UI prototype |
+| Windows administration | Browser-based React / TypeScript dashboard |
 | Server API | ASP.NET Core |
-| TV client | Samsung Tizen web application |
-| Shared browser client | React / TypeScript |
+| TV client | Dedicated Samsung Tizen application, designed for remote navigation |
+| Web dashboard | React / TypeScript |
 | Media inspection | FFprobe |
 | Media processing | FFmpeg |
 | GPU acceleration | NVDEC / NVENC when available |
@@ -78,3 +78,17 @@ These are proposed choices, not yet implemented dependencies. Validate Samsung m
 ## Current status
 
 Planning / foundation. No media files are uploaded to this repository. No credentials, API keys, or personal media should be committed.
+
+
+## Confirmed product decisions
+
+- **Windows administration:** browser-based web dashboard.
+- **Samsung TVs:** dedicated Samsung Tizen application, not simply the TV's built-in browser.
+- **Server installation:** install and run the backend as a Windows Service, starting automatically with Windows.
+- **TV compatibility:** exact Samsung TV model numbers have not yet been supplied. Record model numbers and years before finalising Tizen SDK targets, playback formats, or device-specific workarounds.
+
+The web dashboard and Samsung TV application will use the same ASP.NET Core API. The TV interface will be optimised for directional remote navigation, focus states, playback controls, and the capabilities of the target TV models.
+
+## Initial deployment shape
+
+The first production deployment should remain simple: one Windows Service hosting the ASP.NET Core API and modular background workers, a local SQLite database, and static web-dashboard assets served locally. The Tizen application is installed separately on supported Samsung TVs. Node.js is a frontend build-time dependency, not a permanent production server. Python is reserved for optional AI processing workers.
