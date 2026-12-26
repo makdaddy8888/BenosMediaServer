@@ -1,0 +1,29 @@
+{
+  "Server": {
+    "BindAddress": "127.0.0.1",
+    "Port": 8741,
+    "DataDirectory": "data",
+    "FfprobePath": "ffprobe",
+    "TmdbApiKey": "",
+    "Libraries": [
+      {
+        "Id": "movies",
+        "Name": "Movies",
+        "Kind": "movies",
+        "Path": "D:\\\\Media\\\\Movies"
+      },
+      {
+        "Id": "tv",
+        "Name": "TV",
+        "Kind": "tv",
+        "Path": "D:\\\\Media\\\\TV"
+      },
+      {
+        "Id": "home-videos",
+        "Name": "Home videos",
+        "Kind": "homevideos",
+        "Path": "D:\\\\Media\\\\HomeVideos"
+      }
+    ]
+  }
+}

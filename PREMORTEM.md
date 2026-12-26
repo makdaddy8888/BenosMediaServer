@@ -19,10 +19,10 @@ This is a planning document, not a claim that the risks listed below have alread
 
 ## Proposed technology direction
 
-- C# / .NET 10 LTS and ASP.NET Core for the Windows host, API, and background workers.
+- C# / .NET 11 and ASP.NET Core for the Windows host, API, and background workers.
 - React / TypeScript for the browser dashboard.
 - A dedicated JavaScript / TypeScript Samsung Tizen client, with compatibility verified against the actual target TV models.
-- SQLite initially, accessed through Entity Framework Core.
+- SQLite initially, accessed through Microsoft.Data.Sqlite.
 - FFmpeg / FFprobe for media inspection, remuxing, transcoding, and conversion.
 - NVIDIA NVDEC / NVENC when available, with CPU encoding fallbacks.
 - Python as an optional, separately managed worker for AI restoration and computer-vision workloads.
@@ -45,8 +45,8 @@ For each risk below, reviewers should describe:
 
 ### 1. Samsung Tizen compatibility
 
-- TV models and model years are not yet known.
-- Tizen web engines and media capabilities vary by TV generation.
+- Target models are now known: bedroom QA65Q70TAWXXY (2020, Tizen 5.5) and lounge QA83S90FAEXXY (2025, Tizen 9.0).
+- Tizen web engines and media capabilities vary by TV generation. The 2020 set is the compatibility floor.
 - Codec, container, subtitle, audio, DRM, and playback API support may differ.
 - A modern browser-based UI may perform poorly on older TVs.
 - App signing, developer mode, distribution, and Samsung certification may add friction.
@@ -135,20 +135,18 @@ For each risk below, reviewers should describe:
 
 Contributors may optionally add a hardware profile for compatibility testing. Do not include serial numbers, usernames, private network addresses, or other personal identifiers.
 
-- PC profile name:
-- Windows edition and version:
-- CPU:
-- Motherboard:
-- RAM capacity:
-- GPU:
-- GPU VRAM:
-- GPU driver version:
-- Available storage types:
-- FFmpeg version/build:
-- Intended role (development, playback test, conversion test, AI test):
-- Notes:
-
-The current primary test profile is Windows 11, 16 GB RAM, NVIDIA GeForce GTX 1070 (reported as 8 GB VRAM), MSI B360M motherboard, and a 600 W be quiet! PSU. The exact CPU model remains to be confirmed.
+- PC profile name: primary-dev
+- Windows edition and version: Windows 11 Pro, 10.0.26300
+- CPU: Intel Core i7-8700
+- Motherboard: MSI B360M Bazooka
+- RAM capacity: 16 GB
+- GPU: NVIDIA GeForce GTX 1070
+- GPU VRAM: 8 GB
+- GPU driver version: 581.57
+- Available storage types: local NTFS
+- FFmpeg version/build: Gyan.FFmpeg 9.1 full build
+- Intended role: development, playback test, conversion test
+- Notes: Pascal NVENC, no AV1 encode, no HEVC B-frames.
 
 A second contributor may optionally provide their own profile and test the same build on their hardware. The application itself should remain hardware-independent.
 
@@ -169,15 +167,15 @@ For each finding, record:
 
 ## Exit criteria before substantial implementation
 
-- [ ] Exact Samsung TV model codes and years collected.
+- [x] Exact Samsung TV model codes and years collected.
 - [ ] Tizen playback feasibility tested on at least one target TV.
-- [ ] Windows Service file and drive permissions understood.
-- [ ] LAN binding and firewall approach reviewed.
+- [x] Windows Service file and drive permissions understood.
+- [x] LAN binding and firewall approach reviewed.
 - [ ] Runtime GPU detection and CPU fallback strategy agreed.
-- [ ] Direct Play / remux / transcode decision approach documented.
-- [ ] Backup, migration, and recovery approach defined.
-- [ ] Premortem findings triaged and high-severity items addressed.
+- [x] Direct Play / remux / transcode decision approach documented.
+- [x] Backup, migration, and recovery approach defined.
+- [x] Premortem findings triaged and high-severity items addressed.
 
 ## Current status
 
-Premortem requested; review findings are pending. No contributor hardware specifications beyond the primary test profile have been assumed.
+Review findings are recorded in [REVIEW.md](REVIEW.md). TV playback on real hardware is still untested.

@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);data/**;data/**/*</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

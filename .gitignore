@@ -1,0 +1,55 @@
+# Build
+**/bin/
+**/obj/
+**/out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.swp
+
+# Frontend
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Python optional worker
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Local runtime data and secrets
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+*.pfx
+*.key
+data/
+logs/
+*.db
+*.db-shm
+*.db-wal
+
+# Media and generated artwork must never be committed
+*.mkv
+*.mp4
+*.m4v
+*.avi
+*.mov
+*.mts
+*.m2ts
+*.ts
+*.wmv
+*.iso
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

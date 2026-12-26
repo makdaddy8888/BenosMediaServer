@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BenosMediaServer.Server/BenosMediaServer.Server.csproj" />
+    <Project Path="src/BenosMediaServer.Tray/BenosMediaServer.Tray.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BenosMediaServer.Server.Tests/BenosMediaServer.Server.Tests.csproj" />
+  </Folder>
+</Solution>

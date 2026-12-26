@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Benos Media</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <aside>
+    <div class="brand">Benos Media</div>
+    <nav id="libraries"></nav>
+    <nav aria-label="People and pets">
+      <button id="people-nav" type="button">People &amp; pets</button>
+    </nav>
+    <nav aria-label="Downloads">
+      <button id="downloads-nav" type="button">Downloads</button>
+    </nav>
+    <nav aria-label="Removed videos">
+      <button id="removed-nav" type="button">Removed videos</button>
+    </nav>
+    <nav aria-label="Software updates">
+      <button id="updates-nav" type="button">Software updates</button>
+    </nav>
+    <button id="refresh" type="button">Update libraries</button>
+    <p id="job" class="job">Idle</p>
+    <button id="update-movies" type="button" title="Find new movies and download their posters and details">Update movie metadata</button>
+    <p id="update-movies-status" class="job" role="status" hidden></p>
+    <p id="movie-progress" class="job" role="status" hidden></p>
+  </aside>
+  <main>
+    <header>
+      <h1 id="heading">Library</h1>
+      <div class="toolbar">
+        <div id="size-filters" class="filters" role="group" aria-label="Resolution filter">
+          <button type="button" data-size="all" class="active">All sizes</button>
+          <button type="button" data-size="2160p">4K</button>
+          <button type="button" data-size="1080p">1080p</button>
+          <button type="button" data-size="hd">HD</button>
+          <button type="button" data-size="sd">SD</button>
+        </div>
+        <div id="orientation" class="filters" role="group" aria-label="Thumbnail orientation">
+          <button type="button" data-orientation="portrait" class="active" aria-pressed="true">Portrait</button>
+          <button type="button" data-orientation="landscape" aria-pressed="false">Landscape</button>
+        </div>
+        <label class="zoom">
+          <span>Zoom</span>
+          <input id="zoom" type="range" min="100" max="280" step="0.1" value="150" />
+          <span id="zoom-value">150</span>
+        </label>
+        <input id="search" type="search" placeholder="Search titles" />
+      </div>
+    </header>
+    <div id="browse-controls" class="browse-controls">
+      <label class="sort-control">
+        <span>Sort by</span>
+        <select id="sort-order" aria-label="Sort videos">
+          <option value="title">Title</option>
+          <optgroup label="Date">
+            <option value="newest">Date: newest first</option>
+            <option value="oldest">Date: oldest first</option>
+          </optgroup>
+          <option value="rating">Rating: highest first</option>
+          <optgroup label="Length">
+            <option value="shortest">Length: shortest first</option>
+            <option value="longest">Length: longest first</option>
+          </optgroup>
+        </select>
+      </label>
+      <div class="year-bar">
+        <span id="year-label">Year</span>
+        <button id="years-prev" type="button" class="year-scroll" aria-label="Show newer years" aria-controls="year-filters">‹</button>
+        <div id="year-filters" class="filters" role="group" aria-labelledby="year-label"></div>
+        <button id="years-next" type="button" class="year-scroll" aria-label="Show older years" aria-controls="year-filters">›</button>
+      </div>
+    </div>
+    <div id="library-filters" class="library-filters">
+      <div id="genre-filter" class="genre-filter" hidden>
+        <span id="genre-label">Genre</span>
+        <div id="genre-options" class="filters" role="group" aria-labelledby="genre-label"></div>
+      </div>
+      <div id="extra-filters" class="extra-filters"></div>
+    </div>
+    <div id="person-actions" class="actions" hidden>
+      <button id="back-to-people" type="button">← All people &amp; pets</button>
+      <button id="edit-selected-person" type="button">Edit name or category</button>
+    </div>
+    <div id="browse-summary" class="browse-summary">
+      <button id="series-back" type="button" hidden>← All series</button>
+      <p id="meta" class="meta"></p>
+      <button id="random-play" type="button" class="primary" title="Play the videos matching the current filters in random order">Random play</button>
+    </div>
+    <section id="grid" class="grid"></section>
+    <section id="people-view" hidden>
+      <div class="actions">
+        <button id="add-person" type="button" class="primary">Add person or pet</button>
+      </div>
+      <div class="people-group-heading"><h2>People</h2></div>
+      <div id="people-list" class="people-list"></div>
+      <div class="people-group-heading"><h2>Pets</h2></div>
+      <div id="pets-list" class="people-list"></div>
+    </section>
+  </main>
+
+  <dialog id="detail">
+    <div class="actions dialog-top">
+      <button id="close" type="button">Close</button>
+      <button id="edit-video" type="button" class="primary">Edit metadata</button>
+      <button id="remove-video" type="button">Remove video</button>
+    </div>
+    <div class="detail-body">
+      <img id="detail-poster" alt="" />
+      <div class="detail-content">
+        <h2 id="detail-title"></h2>
+        <p id="detail-sub" class="meta"></p>
+        <p id="detail-overview"></p>
+        <div id="player-wrap">
+          <video id="player" controls preload="metadata"></video>
+          <button id="video-edit-surface" type="button" title="Click to add or edit details while watching" aria-label="Edit details while watching"></button>
+          <div id="fullscreen-random" class="actions" hidden>
+            <span id="fullscreen-random-position"></span>
+            <button id="fullscreen-random-prev" type="button">Previous</button>
+            <button id="fullscreen-random-next" type="button">Next random</button>
+          </div>
+          <div id="fullscreen-info" hidden>
+            <strong id="fullscreen-title"></strong>
+            <div id="fullscreen-details"></div>
+          </div>
+        </div>
+        <p id="playback-status" class="meta" role="status" hidden></p>
+        <div id="random-controls" class="actions random-controls" hidden>
+          <span id="random-position" class="meta"></span>
+          <button id="random-prev" type="button">Previous</button>
+          <button id="random-next" type="button">Next random</button>
+          <button id="random-stop" type="button">Stop random play</button>
+        </div>
+        <div class="actions fullscreen-actions">
+          <div class="rating-control">
+            <span>Rating</span>
+            <div id="detail-rating" class="stars" role="group" aria-label="Star rating"></div>
+            <button id="clear-rating" type="button" hidden>Clear rating</button>
+          </div>
+          <button id="live-edit" type="button">Add details while watching</button>
+          <button id="fullscreen-with-info" type="button">Fullscreen with info</button>
+        </div>
+        <p id="rating-status" class="meta rating-status" role="status" hidden></p>
+        <p class="meta playback-hint">Click the video to add a location, people, or other details while it plays.</p>
+        <div id="section-controls" class="actions section-controls" hidden>
+          <button id="move-section" type="button">Move to Series</button>
+          <span id="section-error" class="error" role="alert"></span>
+        </div>
+        <section class="detail-section">
+          <h3>People &amp; pets</h3>
+          <div id="detail-people" class="tag-list"></div>
+        </section>
+        <section class="detail-section">
+          <h3>Video information</h3>
+          <dl id="detail-info" class="video-info"></dl>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="edit-dialog">
+    <form id="edit-form">
+      <h2 id="edit-heading">Edit metadata</h2>
+      <p id="edit-file" class="meta"></p>
+      <div id="live-edit-rating" class="rating-control" hidden>
+        <span>Rating</span>
+        <div id="live-rating" class="stars" role="group" aria-label="Star rating"></div>
+      </div>
+      <div class="edit-layout">
+        <div class="edit-image">
+          <img id="edit-poster" alt="Video thumbnail preview" />
+          <label>Upload image
+            <input id="edit-image" type="file" accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <small class="meta">JPEG, PNG, or WebP, up to 10 MB.</small>
+          <label>Time in video (seconds)
+            <input id="edit-frame-time" type="number" min="0" step="0.1" value="0" />
+          </label>
+          <button id="edit-use-frame" type="button">Use video frame</button>
+          <button id="edit-restore" type="button">Restore original image</button>
+          <p id="edit-image-status" class="meta" role="status"></p>
+        </div>
+        <div class="edit-fields">
+          <label>Title
+            <input id="edit-title" type="text" maxlength="300" required />
+          </label>
+          <div class="edit-date">
+            <label for="edit-date">Date</label>
+            <input id="edit-date" type="text" maxlength="500" autocomplete="off"
+              placeholder="2016, May 2026, or 25/05/2016, 8:01:10 pm"
+              aria-describedby="edit-date-help edit-date-preview" />
+            <small id="edit-date-help" class="meta">Enter a year, month and year, or a full date with an optional time. Numeric dates use day/month/year.</small>
+            <small id="edit-date-preview" class="meta" role="status"></small>
+          </div>
+          <label>Location
+            <input id="edit-location" type="text" maxlength="500" list="location-suggestions"
+              placeholder="Where was this video recorded?" autocomplete="off" />
+            <datalist id="location-suggestions"></datalist>
+          </label>
+          <div id="edit-episode-fields" class="episode-fields" hidden>
+            <label>Show title
+              <input id="edit-show" type="text" maxlength="300" />
+            </label>
+            <label>Season
+              <input id="edit-season" type="number" min="0" max="9999" step="1" />
+            </label>
+            <label>Episode
+              <input id="edit-episode" type="number" min="0" max="9999" step="1" />
+            </label>
+          </div>
+          <label>Genres
+            <input id="edit-genres" type="text" maxlength="500" />
+          </label>
+          <label>Description
+            <textarea id="edit-overview" rows="4" maxlength="10000"></textarea>
+          </label>
+          <fieldset>
+            <legend>People &amp; pets</legend>
+            <div id="edit-people" class="tag-list"></div>
+            <div class="add-tag">
+              <input id="edit-person-name" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="edit-person-suggestions" placeholder="Add people or pets" aria-label="People or pets" />
+              <select id="edit-person-kind" aria-label="Category">
+                <option value="person">Person</option>
+                <option value="pet">Pet</option>
+              </select>
+              <button id="edit-add-person" type="button">Add</button>
+              <div id="edit-person-suggestions" class="name-suggestions" role="listbox" aria-label="Suggested people and pets" hidden></div>
+            </div>
+            <small class="meta name-help">Separate multiple names with commas or semicolons.</small>
+            <div id="edit-available-people" class="tag-list"></div>
+          </fieldset>
+        </div>
+      </div>
+      <p id="edit-error" class="error" role="alert" hidden></p>
+      <div class="actions dialog-bottom">
+        <button id="edit-cancel" type="button">Cancel</button>
+        <button id="edit-save" type="submit" class="primary">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="person-dialog">
+    <form id="person-form">
+      <h2 id="person-dialog-title">Add person or pet</h2>
+      <div class="edit-fields">
+        <label>Name
+            <input id="person-name" type="text" autocomplete="off" required />
+        </label>
+        <div id="person-name-suggestions" class="name-suggestions" role="listbox" aria-label="Suggested people and pets" hidden></div>
+        <small id="person-name-help" class="meta">Separate multiple names with commas or semicolons.</small>
+        <label>Category
+          <select id="person-kind">
+            <option value="person">Person</option>
+            <option value="pet">Pet</option>
+          </select>
+        </label>
+      </div>
+      <p id="person-error" class="error" role="alert" hidden></p>
+      <div class="actions dialog-bottom">
+        <button id="person-delete" type="button" class="danger" hidden>Delete</button>
+        <button id="person-cancel" type="button">Cancel</button>
+        <button id="person-save" type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="series-dialog">
+    <form id="series-form" class="edit-fields">
+      <h2>Move to Series</h2>
+      <label>Series name
+        <input id="series-name" type="text" maxlength="300" required list="series-names" autocomplete="off" />
+      </label>
+      <datalist id="series-names"></datalist>
+      <p class="meta">The original video file stays in its current folder.</p>
+      <p id="series-error" class="error" role="alert" hidden></p>
+      <div class="actions dialog-bottom">
+        <button id="series-cancel" type="button">Cancel</button>
+        <button id="series-save" type="submit" class="primary">Move to Series</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="remove-dialog" class="removal-dialog" aria-labelledby="remove-heading">
+    <form id="remove-form">
+      <h2 id="remove-heading">Remove video</h2>
+      <p id="remove-title" class="remove-title"></p>
+      <p id="remove-file" class="meta remove-path"></p>
+      <div id="remove-duplicates" hidden>
+        <p class="meta">Other videos with the same title:</p>
+        <ul id="remove-duplicate-list"></ul>
+      </div>
+      <fieldset class="remove-options">
+        <legend>What would you like to do?</legend>
+        <label class="remove-option" data-option="hide">
+          <input type="radio" name="remove-mode" value="hide" checked />
+          <span><strong>Remove from list only</strong><small>Keep the file on the hard drive. Library updates will not add it back.</small></span>
+        </label>
+        <label class="remove-option" data-option="trash">
+          <input type="radio" name="remove-mode" value="trash" />
+          <span><strong>Delete file from hard drive and move to trash</strong><small>Move this file to the media server trash on the same drive. You can restore it from Removed videos. It uses disk space until permanently deleted.</small></span>
+        </label>
+        <label class="remove-option" data-option="permanent">
+          <input type="radio" name="remove-mode" value="permanent" />
+          <span><strong>Permanently delete file from hard drive</strong><small>Delete this file now to free disk space. This cannot be undone.</small></span>
+        </label>
+      </fieldset>
+      <p id="remove-error" class="error" role="alert" hidden></p>
+      <div class="actions dialog-bottom">
+        <button id="remove-cancel" type="button">Cancel</button>
+        <button id="remove-confirm" type="submit" class="primary">Remove from list</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="removed-dialog" class="removal-dialog" aria-labelledby="removed-heading">
+    <div class="removed-header">
+      <h2 id="removed-heading">Removed videos</h2>
+      <div class="actions"><button id="removed-close" type="button">Close</button></div>
+    </div>
+    <p class="meta">Restore a video to return it to your library with its saved details.</p>
+    <p id="removed-error" class="error" role="alert" hidden></p>
+    <div id="removed-list"></div>
+  </dialog>
+
+  <dialog id="downloads-dialog" aria-labelledby="downloads-heading">
+    <div class="removed-header">
+      <h2 id="downloads-heading">Downloads</h2>
+      <div class="actions">
+        <button id="torrent-toggle" type="button" hidden>Start BitTorrent</button>
+        <button id="downloads-close" type="button">Close</button>
+      </div>
+    </div>
+    <p id="torrent-status" class="meta" role="status"></p>
+    <p id="torrent-error" class="error" role="alert" hidden></p>
+
+    <form id="torrent-form" class="torrent-form">
+      <label>Magnet link
+        <input id="torrent-magnet" type="text" placeholder="magnet:?xt=urn:btih:..." autocomplete="off" spellcheck="false" />
+      </label>
+      <label>Or choose a torrent file
+        <input id="torrent-file" type="file" accept=".torrent,application/x-bittorrent" />
+      </label>
+      <label>When the download finishes
+        <select id="torrent-library"></select>
+      </label>
+      <label class="torrent-check">
+        <input id="torrent-seed" type="checkbox" />
+        <span>Continue seeding after the download finishes</span>
+      </label>
+      <p class="meta">BitTorrent connects to other computers and uploads parts of the files you download. Only download content you have the right to use. Only videos and subtitles are downloaded, up to the configured size limit (100 GB by default).</p>
+      <div class="actions"><button id="torrent-add" type="submit" class="primary">Add download</button></div>
+    </form>
+
+    <div id="torrent-list" aria-live="polite"></div>
+
+    <details id="torrent-settings">
+      <summary>Download settings</summary>
+      <form id="torrent-limits" class="torrent-limits">
+        <label>Download limit (KB/s)
+          <input id="torrent-download-limit" type="number" min="0" step="1" required />
+        </label>
+        <label>Upload limit (KB/s)
+          <input id="torrent-upload-limit" type="number" min="0" step="1" required />
+        </label>
+        <button id="torrent-save-limits" type="submit">Save limits</button>
+      </form>
+      <p class="meta">Enter 0 for no limit.</p>
+      <p id="torrent-directory" class="meta remove-path"></p>
+    </details>
+  </dialog>
+
+  <dialog id="torrent-remove-dialog" class="removal-dialog" aria-labelledby="torrent-remove-heading">
+    <form id="torrent-remove-form">
+      <h2 id="torrent-remove-heading">Remove download</h2>
+      <p id="torrent-remove-name" class="remove-title"></p>
+      <label class="torrent-check">
+        <input id="torrent-delete-files" type="checkbox" />
+        <span>Also permanently delete the downloaded files</span>
+      </label>
+      <p class="meta">Videos already copied to your library will remain there.</p>
+      <p id="torrent-remove-error" class="error" role="alert" hidden></p>
+      <div class="actions dialog-bottom">
+        <button id="torrent-remove-cancel" type="button">Cancel</button>
+        <button id="torrent-remove-confirm" type="submit" class="primary">Remove download</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="updates-dialog" aria-labelledby="updates-heading">
+    <div class="removed-header">
+      <h2 id="updates-heading">Software updates</h2>
+      <button id="updates-close" type="button">Close</button>
+    </div>
+    <p class="meta">The project and its dependencies are checked automatically every 24 hours while you are signed in to Windows.</p>
+    <p id="updates-status" role="status"></p>
+    <ul id="updates-messages"></ul>
+    <ul id="updates-warnings" class="error"></ul>
+  </dialog>
+
+  <div id="removal-notice" role="status" hidden></div>
+
+  <script src="/app.js"></script>
+  <script src="/series.js"></script>
+  <script src="/editor.js"></script>
+  <script src="/watch.js"></script>
+  <script src="/removal.js"></script>
+  <script src="/downloads.js"></script>
+  <script src="/updates.js"></script>
+  <script src="/movie-updates.js"></script>
+  <script src="/movie-details.js"></script>
+</body>
+</html>

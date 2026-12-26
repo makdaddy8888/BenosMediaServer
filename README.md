@@ -7,31 +7,53 @@ A LAN-only home media server for Windows 11, with a dedicated Samsung TV experie
 - Stream media from local storage to devices on the home LAN.
 - Prefer Direct Play; use Direct Stream or transcoding only when required.
 - Identify movies and TV shows and maintain locally cached metadata and artwork.
+- Treat home videos as a separate library, identified by file and recording date.
 - Provide a polished, remote-control-friendly Samsung Smart TV interface.
 - Batch-convert legacy footage with quality-focused H.265/HEVC profiles.
 - Use NVIDIA GPU decoding/encoding where supported, with CPU x265 as a quality-oriented alternative.
 - Keep video streams local; do not expose the media server to the public internet.
 
-## Initial hardware target
+## Confirmed product decisions
 
-- Windows 11
-- NVIDIA GeForce GTX 1070 (8 GB VRAM, to be confirmed)
-- 16 GB system RAM
-- Intel platform / MSI B360M Bazooka (CPU model to be confirmed)
+- Custom build. This is not a Jellyfin deployment.
+- Runtime: .NET 11 / `net11.0`.
+- Windows administration: browser-based web dashboard.
+- Samsung TVs: dedicated Samsung Tizen application, not simply the TV's built-in browser.
+- Server installation: install and run the backend as a Windows Service, starting automatically with Windows.
+- First useful slice: configure folders, scan with FFprobe, expose a read-only library API, then browser Direct Play.
+
+The web dashboard and Samsung TV application will use the same ASP.NET Core API. The TV interface will be optimised for directional remote navigation, focus states, playback controls, and the capabilities of the target TV models.
+
+## Target televisions
+
+| Room | Model | Year | Platform |
+|---|---|---|---|
+| Bedroom | QA65Q70TAWXXY | 2020 | Tizen 5.5 |
+| Lounge | QA83S90FAEXXY | 2025 | Tizen 9.0 |
+
+The 2020 bedroom TV is the compatibility floor. Details: [docs/TV-MATRIX.md](docs/TV-MATRIX.md).
+
+## Primary development PC
+
+- Windows 11 Pro
+- Intel Core i7-8700
+- MSI B360M Bazooka
+- 16 GB RAM
+- NVIDIA GeForce GTX 1070, 8 GB VRAM
 
 The GTX 1070 supports H.264 and HEVC NVENC, including HEVC Main10 encoding. It does not provide AV1 hardware encoding. Actual performance and supported options must be detected at runtime rather than assumed.
 
-## Proposed architecture
+## Architecture
 
-| Area | Initial direction |
+| Area | Direction |
 |---|---|
-| Windows host / service | .NET (current supported LTS) |
+| Windows host / service | .NET 11 |
 | Windows administration | Browser-based React / TypeScript dashboard |
 | Server API | ASP.NET Core |
 | TV client | Dedicated Samsung Tizen application, designed for remote navigation |
 | Web dashboard | React / TypeScript |
 | Media inspection | FFprobe |
-| Media processing | FFmpeg |
+| Media processing | FFmpeg as a child process |
 | GPU acceleration | NVDEC / NVENC when available |
 | Archival software encoding | x265 |
 | Metadata | TMDB, subject to API key and terms |
@@ -39,11 +61,11 @@ The GTX 1070 supports H.264 and HEVC NVENC, including HEVC Main10 encoding. It d
 | Initial database | SQLite |
 | Automated tests | .NET test projects plus client tests |
 
-These are proposed choices, not yet implemented dependencies. Validate Samsung model/year codec support and Tizen APIs before locking playback design.
+Validate playback on both target TVs before locking Tizen player behaviour.
 
 ## LAN-only security requirements
 
-- Bind listening services to the selected private LAN interface where practical.
+- Bind listening services to localhost in development and to the selected private LAN interface in production where practical.
 - Ship Windows Firewall guidance/rules limited to the user's private network.
 - Do not configure router port forwarding, UPnP, public relays, or remote access.
 - Require local authentication for household profiles and administrative functions.
@@ -62,6 +84,16 @@ These are proposed choices, not yet implemented dependencies. Validate Samsung m
 7. Do not claim AI upscaling recreates genuine source detail.
 8. Treat device codec support as model-specific.
 
+## Documentation
+
+- [REVIEW.md](REVIEW.md)
+- [PREMORTEM.md](PREMORTEM.md)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/PLAYBACK.md](docs/PLAYBACK.md)
+- [docs/TV-MATRIX.md](docs/TV-MATRIX.md)
+- [docs/WINDOWS-SERVICE.md](docs/WINDOWS-SERVICE.md)
+- [docs/BACKUP.md](docs/BACKUP.md)
+
 ## Planned milestones
 
 1. Repository foundation and architecture decisions.
@@ -70,25 +102,58 @@ These are proposed choices, not yet implemented dependencies. Validate Samsung m
 4. Library database and metadata/artwork matching.
 5. Direct Play streaming and browser client.
 6. Samsung Tizen client and physical-TV compatibility testing.
-7. FFmpeg job queue and GTX 1070 NVENC detection.
+7. FFmpeg job queue and runtime NVENC detection.
 8. Quality-controlled batch conversion and CPU x265 option.
 9. Optional restoration/upscaling pipeline.
 10. Packaging, installation, backup, and operational documentation.
 
+Milestones 2 and 3 are the current implementation slice. Tizen, conversion, and AI stay later.
+
 ## Current status
 
-Planning / foundation. No media files are uploaded to this repository. No credentials, API keys, or personal media should be committed.
+The server can scan libraries, match movie and TV metadata, cache artwork, and serve a local dashboard. Tizen, conversion, and AI stay later.
 
+Open a video in the dashboard to see its information. **Edit metadata** lets you change its title, date, description, and other details, upload an image or capture a video frame, and tag people and pets. These edits are stored separately in the database and survive library updates. The original video files are unchanged.
 
-## Confirmed product decisions
+When viewing a movie in the dashboard, select **Update cover and details**, then choose the matching movie to download its cover, description, genres, director, cast, and other credits. This uses TMDB when an API key is configured and Wikipedia and Wikidata otherwise. Existing manual descriptions, genres, and custom covers are preserved unless you choose to replace them.
 
-- **Windows administration:** browser-based web dashboard.
-- **Samsung TVs:** dedicated Samsung Tizen application, not simply the TV's built-in browser.
-- **Server installation:** install and run the backend as a Windows Service, starting automatically with Windows.
-- **TV compatibility:** exact Samsung TV model numbers have not yet been supplied. Record model numbers and years before finalising Tizen SDK targets, playback formats, or device-specific workarounds.
+The date field accepts a year, a month and year, a full date, or a date and time. Numeric dates are interpreted as day/month/year. The database stores the text exactly as entered, together with the start and end of the corresponding period, its precision, and any explicit time zone offset. Times without an offset remain local wall-clock times. Unrecognized text is retained and sorted after dated videos. Use **Sort** to view videos from oldest to newest or newest to oldest.
 
-The web dashboard and Samsung TV application will use the same ASP.NET Core API. The TV interface will be optimised for directional remote navigation, focus states, playback controls, and the capabilities of the target TV models.
+**Edit metadata** also includes a searchable **Location** field for where the video was recorded. The server reads embedded location information when available, and manual edits take priority. The preview screen separately shows the **File location** on disk.
+
+The sidebar's **People & pets** section lists everyone you have added and shows the videos tagged with each person or pet.
+
+No media files are uploaded to this repository. No credentials, API keys, or personal media should be committed.
+
+### Run the server and dashboard
+
+```powershell
+dotnet run --project src/BenosMediaServer.Server
+dotnet run --project src/BenosMediaServer.Tray
+```
+
+The development server binds to `http://127.0.0.1:8741`. The tray app starts the server if needed, opens the dashboard, and can update libraries. Copy [config.example.json](config.example.json) to `src/BenosMediaServer.Server/appsettings.Development.local.json` and replace the sample library paths. That local file is gitignored. Do not commit real media paths if you want them private.
+
+Add a TMDB API key to `Server:TmdbApiKey` in the local config for preferred movie metadata. Without a key, movies use Wikipedia and TV episodes use TVMaze. Home videos stay local and are not sent to metadata providers.
+
+FFprobe is resolved from `Server:FfprobePath`, then PATH, then the Gyan FFmpeg winget install on this PC. A Windows Service still needs an explicit executable path.
+
+### Watch in a TV browser
+
+A separate read-only gateway can serve the library to a TV without restarting the main server:
+
+```powershell
+python scripts/tv_gateway.py --bind <PC LAN address> --tv <TV LAN address> --port 8746
+```
+
+Open `http://<PC LAN address>:8746` in the TV browser. The gateway accepts connections only from the specified TV and this PC, and requires the PIN stored in `src/BenosMediaServer.Server/data/tv-gateway/pin.txt`. It provides browsing and playback for all libraries, including home videos. Editing, deletion, torrents, and updates remain available only through the local dashboard. The gateway process ID is stored in `src/BenosMediaServer.Server/data/tv-gateway/gateway.pid`.
+
+```powershell
+dotnet test
+```
+
+A project license has not been chosen yet. See [LICENSE.md](LICENSE.md).
 
 ## Initial deployment shape
 
-The first production deployment should remain simple: one Windows Service hosting the ASP.NET Core API and modular background workers, a local SQLite database, and static web-dashboard assets served locally. The Tizen application is installed separately on supported Samsung TVs. Node.js is a frontend build-time dependency, not a permanent production server. Python is reserved for optional AI processing workers.
+The first production deployment should remain simple: one Windows Service hosting the ASP.NET Core API and modular background workers, a local SQLite database, and static web-dashboard assets served locally. The Tizen application is installed separately on the target Samsung TVs. Node.js is a frontend build-time dependency, not a permanent production server. Python is reserved for optional AI processing workers.
