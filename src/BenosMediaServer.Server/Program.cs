@@ -26,6 +26,8 @@ builder.Services.AddSingleton<MovieDetailsService>();
 builder.Services.AddSingleton<MovieMetadataService>();
 builder.Services.AddHostedService(services => services.GetRequiredService<MovieMetadataService>());
 builder.Services.AddSingleton<NewMovieMetadataService>();
+builder.Services.AddSingleton<RenameService>();
+builder.Services.AddSingleton<SubtitleService>();
 
 var startupOptions = builder.Configuration.GetSection(ServerOptions.SectionName).Get<ServerOptions>() ?? new ServerOptions();
 if (!LocalSecurity.IsLoopbackHost(startupOptions.BindAddress))
@@ -37,7 +39,13 @@ builder.WebHost.UseUrls($"http://{bindAddress}:{startupOptions.Port}");
 var app = builder.Build();
 app.UseLocalSecurity();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers.CacheControl = "no-cache";
+    }
+});
 
 app.MapEditEndpoints();
 app.MapMovieDetailsEndpoints();
@@ -46,6 +54,9 @@ app.MapRemovalEndpoints();
 app.MapTorrentEndpoints();
 app.MapUpdateEndpoints();
 app.MapNewMovieMetadataEndpoints();
+app.MapRenameEndpoints();
+app.MapSubtitleEndpoints();
+app.MapProgressEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 

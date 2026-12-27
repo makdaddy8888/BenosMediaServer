@@ -428,10 +428,24 @@
     }
   };
 
+  function canEditWhileWatching(item) {
+    if (!item) return false;
+    const library = state.libraries.find((entry) => entry.id === item.libraryId);
+    return library ? library.kind === "homevideos" : item.mediaKind === "homevideo";
+  }
+
+  document.addEventListener("detail-rendered", () => {
+    const available = canEditWhileWatching(currentDetail);
+    $("video-edit-surface").hidden = !available;
+    $("live-edit").hidden = !available;
+    document.querySelector("#detail .playback-hint").hidden = !available;
+  });
+
   async function openEditor(live = false) {
     if (!currentDetail || editorOpening) return;
     if (editDialog.open) return;
     live = live === true;
+    if (live && !canEditWhileWatching(currentDetail)) return;
     if (!live) playerEl.pause();
     const item = currentDetail;
     editorOpening = true;
@@ -441,6 +455,7 @@
         loadPeople()
       ]);
       if (!detailEl.open || currentDetail?.id !== item.id || editDialog.open) return;
+      if (live && !canEditWhileWatching(currentDetail)) return;
       editor = {
         item: fresh,
         people: (fresh.people || []).map((person) => ({ ...person })),

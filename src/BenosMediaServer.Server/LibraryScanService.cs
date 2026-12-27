@@ -39,6 +39,20 @@ public sealed class LibraryScanService
         }
     }
 
+    internal async Task<T> RunExclusiveAsync<T>(Func<T> action, CancellationToken cancellationToken)
+    {
+        if (!await _scanGate.WaitAsync(TimeSpan.FromSeconds(3), cancellationToken))
+            throw new RenameException(409, "The library is being scanned. Try renaming the file again when the scan finishes.");
+        try
+        {
+            return action();
+        }
+        finally
+        {
+            _scanGate.Release();
+        }
+    }
+
     private async Task<ScanSummary> ScanCoreAsync(CancellationToken cancellationToken, bool moviesOnly)
     {
         var libraries = new List<LibraryRecord>();

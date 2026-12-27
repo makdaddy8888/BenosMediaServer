@@ -33,6 +33,11 @@ public static class TorrentEndpoints
                 app.Logger.LogWarning(ex, "BitTorrent request failed");
                 return Results.Json(new { error = $"The BitTorrent operation failed. {ex.Message}" }, statusCode: 502);
             }
+            catch (Exception ex) when (ex is not OperationCanceledException and not BadHttpRequestException)
+            {
+                app.Logger.LogError(ex, "BitTorrent request failed");
+                return Results.Json(new { error = $"The BitTorrent operation failed. {ex.Message}" }, statusCode: 500);
+            }
         });
 
         group.MapGet("/", async (TorrentService torrents, CancellationToken ct) =>

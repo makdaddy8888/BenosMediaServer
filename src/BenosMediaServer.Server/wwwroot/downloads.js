@@ -24,16 +24,23 @@
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(options.body || {});
     }
-    const response = await fetch(`/api/torrents${path}`, {
-      method: options.post || options.form ? "POST" : "GET",
-      headers,
-      body
-    });
+    let response;
+    try {
+      response = await fetch(`/api/torrents${path}`, {
+        method: options.post || options.form ? "POST" : "GET",
+        headers,
+        body
+      });
+    } catch {
+      throw new Error("Unable to connect to the media server. Check that the media server is running and try again.");
+    }
     if (!response.ok) {
-      let message = `The request failed (${response.status}).`;
+      let message = path === "/start"
+        ? "The media server could not start BitTorrent and did not provide a reason."
+        : "The media server could not complete the BitTorrent request and did not provide a reason.";
       try {
         const data = await response.json();
-        message = data.error || message;
+        message = data.error || data.detail || data.title || message;
       } catch {
         // Keep the default message.
       }
@@ -106,7 +113,9 @@
       ? "qBittorrent 5.3 or later is required. Install qBittorrent, then reopen Downloads."
       : status.running
         ? "BitTorrent is running with qBittorrent."
-        : "BitTorrent is stopped. Start it to add or resume downloads.";
+        : status.startupError
+          ? `BitTorrent is stopped. ${status.startupError}`
+          : "BitTorrent is stopped. Start it to add or resume downloads.";
     $("torrent-directory").textContent = `Download folder: ${status.downloadDirectory}`;
     for (const control of $("torrent-form").querySelectorAll("input, select, button")) {
       control.disabled = busy || !status.running;
@@ -264,6 +273,10 @@
       while (loading) await new Promise((resolve) => setTimeout(resolve, 50));
       await load();
       render();
+      if (!success && current?.status.startupError &&
+          $("torrent-error").textContent === current.status.startupError) {
+        error("torrent-error", "");
+      }
     }
     return success;
   }

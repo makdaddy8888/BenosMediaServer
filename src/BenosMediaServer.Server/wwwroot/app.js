@@ -439,6 +439,7 @@ function applyFilters() {
   gridEl.innerHTML = "";
   renderVisibleCards();
   requestAnimationFrame(renderVisibleCards);
+  document.dispatchEvent(new CustomEvent("browse-changed"));
 }
 
 const sortOrderEl = document.getElementById("sort-order");
@@ -818,6 +819,7 @@ function setMainView(view) {
   document.getElementById("browse-summary").hidden = peopleView;
   document.getElementById("person-actions").hidden = view !== "person";
   if (view !== "library") document.getElementById("series-back").hidden = true;
+  document.dispatchEvent(new CustomEvent("browse-changed"));
 }
 
 const savedBrowseContexts = new Map();
@@ -942,7 +944,14 @@ function showPlaybackStatus(message) {
   playbackStatusEl.hidden = !message;
 }
 
+let playbackSession = 0;
+let playbackFallback = null;
+
 async function openDetail(item, random = false) {
+  if (window.videoPopout?.beforeOpen(item, random) === "restored") return;
+  window.videoProgress?.finish();
+  playbackSession++;
+  playbackFallback = null;
   if (!random) document.dispatchEvent(new CustomEvent("single-video-opened"));
   playbackController?.abort();
   playbackController = null;
@@ -951,11 +960,12 @@ async function openDetail(item, random = false) {
   playerEl.load();
   showPlaybackStatus("");
   renderDetail(item);
-  if (!detailEl.open) detailEl.showModal();
+  if (!detailEl.open && !window.videoPopout?.isOpen()) detailEl.showModal();
+  document.dispatchEvent(new CustomEvent("playback-opened", { detail: item }));
   fetch(`/api/library/items/${encodeURIComponent(item.id)}`)
     .then((response) => response.ok ? response.json() : null)
     .then((fresh) => {
-      if (fresh && detailEl.open && currentDetail === item) renderDetail(fresh);
+      if (fresh && (detailEl.open || window.videoPopout?.isOpen()) && currentDetail === item) renderDetail(fresh);
     })
     .catch(() => {});
   if (!/\.(mts|m2ts|ts)$/i.test(item.fileName)) {
@@ -988,7 +998,8 @@ async function openDetail(item, random = false) {
 }
 
 detailEl.addEventListener("close", () => {
-  if (detailEl.open) return;
+  if (detailEl.open || window.videoPopout?.isOpen()) return;
+  window.videoProgress?.finish();
   playbackController?.abort();
   playbackController = null;
   playerEl.pause();
@@ -997,8 +1008,86 @@ detailEl.addEventListener("close", () => {
   showPlaybackStatus("");
 });
 
+function findPlayableCopy(item, items) {
+  const normalize = (value) => (value || "").trim().toLocaleLowerCase();
+  const title = normalize(item.title);
+  if (!title || !item.year || !item.durationSeconds) return null;
+  const tolerance = Math.max(10, item.durationSeconds * 0.005);
+  const candidates = items.filter((other) => {
+    if (other.id === item.id || other.missing || other.probeError) return false;
+    if (other.mediaKind !== "movie" || normalize(other.title) !== title || other.year !== item.year) return false;
+    if (!other.durationSeconds || Math.abs(other.durationSeconds - item.durationSeconds) > tolerance) return false;
+    if (!/\.(mp4|m4v|webm)$/i.test(other.fileName || "")) return false;
+    const video = (other.videoCodec || "").toLowerCase();
+    const audio = (other.audioCodec || "").toLowerCase();
+    const videoTypes = {
+      h264: 'video/mp4; codecs="avc1.42E01E"',
+      vp8: 'video/webm; codecs="vp8"',
+      vp9: 'video/webm; codecs="vp9"',
+      av1: 'video/mp4; codecs="av01.0.05M.08"'
+    };
+    if (!videoTypes[video] || !playerEl.canPlayType(videoTypes[video])) return false;
+    return !audio || ["aac", "mp3", "opus", "vorbis"].includes(audio);
+  });
+  candidates.sort((a, b) =>
+    Number(b.libraryId === item.libraryId) - Number(a.libraryId === item.libraryId) ||
+    (b.height || 0) - (a.height || 0));
+  return candidates[0] || null;
+}
+
+async function tryPlayableCopy(item) {
+  const session = playbackSession;
+  const source = playerEl.getAttribute("src");
+  const fallback = { session, pending: true, active: false };
+  playbackFallback = fallback;
+  const active = () => session === playbackSession && currentDetail?.id === item.id &&
+    playerEl.getAttribute("src") === source &&
+    (detailEl.open || Boolean(window.videoPopout?.isOpen()));
+  showPlaybackStatus("Looking for a playable copy of this movie…");
+  try {
+    const response = await fetch(`/api/library/items/${encodeURIComponent(item.id)}`);
+    if (!response.ok) throw new Error("Unable to load movie details.");
+    const fresh = await response.json();
+    const listResponse = await fetch("/api/library/items");
+    if (!listResponse.ok) throw new Error("Unable to load the library.");
+    const items = await listResponse.json();
+    if (!active()) return;
+    const copy = findPlayableCopy(fresh, items);
+    if (!copy) throw new Error("No playable copy found.");
+    const position = Number.isFinite(playerEl.currentTime) ? playerEl.currentTime : 0;
+    const url = `/api/library/items/${encodeURIComponent(copy.id)}/stream`;
+    fallback.pending = false;
+    fallback.active = true;
+    playerEl.src = url;
+    playerEl.addEventListener("loadedmetadata", () => {
+      if (session !== playbackSession || playerEl.getAttribute("src") !== url) return;
+      if (position > 0 && position < playerEl.duration) playerEl.currentTime = position;
+    }, { once: true });
+    showPlaybackStatus(`This AVI file cannot play in the browser. Using ${copy.fileName}.`);
+    document.dispatchEvent(new CustomEvent("playback-fallback", { detail: item.id }));
+  } catch {
+    if (active()) {
+      fallback.pending = false;
+      fallback.active = false;
+      showPlaybackStatus("This video could not be played in the browser.");
+      document.dispatchEvent(new CustomEvent("playback-fallback-failed", { detail: item.id }));
+    }
+  }
+}
+
 playerEl.addEventListener("error", () => {
   if (playerEl.hasAttribute("src")) {
+    const item = currentDetail;
+    if (item && item.mediaKind === "movie" && /\.avi$/i.test(item.fileName || "") &&
+        !playbackFallback &&
+        playerEl.getAttribute("src") === `/api/library/items/${item.id}/stream`) {
+      tryPlayableCopy(item);
+      return;
+    }
+    if (playbackFallback) {
+      playbackFallback.pending = false;
+      playbackFallback.active = false;
+    }
     showPlaybackStatus("This video could not be played in the browser.");
   }
 });
@@ -1026,6 +1115,7 @@ document.getElementById("refresh").onclick = async () => {
   }
 };
 document.getElementById("close").onclick = () => {
+  window.videoProgress?.finish();
   playbackController?.abort();
   playbackController = null;
   playerEl.pause();

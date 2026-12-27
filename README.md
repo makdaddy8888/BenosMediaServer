@@ -117,6 +117,18 @@ Open a video in the dashboard to see its information. **Edit metadata** lets you
 
 When viewing a movie in the dashboard, select **Update cover and details**, then choose the matching movie to download its cover, description, genres, director, cast, and other credits. This uses TMDB when an API key is configured and Wikipedia and Wikidata otherwise. Existing manual descriptions, genres, and custom covers are preserved unless you choose to replace them.
 
+After choosing an online movie through **Update cover and details**, select **Rename file to match title** to preview and confirm renaming the video and its matching subtitle and artwork files on disk. **Undo rename** restores the previous filenames.
+
+Move the pointer to an edge or corner of the video player until the resize cursor appears, then drag to resize the video. Drag beyond the edge of the browser to open the video in a separate window.
+
+Use **Rewind 10s** and **Forward 10s** below the video, or press the left and right arrow keys, to move backward or forward by 10 seconds.
+
+Select **Pop out** below the video player to watch in a separate, movable window while browsing the library. Resize that window by dragging its edges or select **Fill screen**. The separate window remembers its size. Close that window or select **Return to dashboard** to bring the video back.
+
+The player saves your playback position every few seconds and when you pause or close a video. **Last played**, at the top of the library, lists unfinished videos with the most recent first. Select **Continue** to resume watching, **Start over** in the player to begin again, or **Remove** to clear a video's saved position. Finished videos are removed from this list.
+
+Select **Subtitles** below any video to show English subtitles and change their font, size, and colour. The player reads embedded subtitles and matching subtitle files. When a movie or series episode has no English subtitles, enabling subtitles searches online and saves the result in the server's data directory. Home videos are excluded from online searches, and you can load a local subtitle file for any video.
+
 The date field accepts a year, a month and year, a full date, or a date and time. Numeric dates are interpreted as day/month/year. The database stores the text exactly as entered, together with the start and end of the corresponding period, its precision, and any explicit time zone offset. Times without an offset remain local wall-clock times. Unrecognized text is retained and sorted after dated videos. Use **Sort** to view videos from oldest to newest or newest to oldest.
 
 **Edit metadata** also includes a searchable **Location** field for where the video was recorded. The server reads embedded location information when available, and manual edits take priority. The preview screen separately shows the **File location** on disk.

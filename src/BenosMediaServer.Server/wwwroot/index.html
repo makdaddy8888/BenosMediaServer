@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Benos Media</title>
-  <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="/app.css?v=20261228-seek" />
+  <link rel="stylesheet" href="/subtitles.css?v=20261228-seek" />
 </head>
 <body>
   <aside>
@@ -51,6 +52,16 @@
         <input id="search" type="search" placeholder="Search titles" />
       </div>
     </header>
+    <section id="last-played" aria-labelledby="last-played-heading" hidden>
+      <div class="last-played-header">
+        <h2 id="last-played-heading">Last played</h2>
+        <button id="last-played-toggle" type="button" aria-expanded="true" aria-controls="last-played-content">Hide</button>
+      </div>
+      <div id="last-played-content">
+        <p id="last-played-status" class="meta" role="status" hidden></p>
+        <div id="last-played-list"></div>
+      </div>
+    </section>
     <div id="browse-controls" class="browse-controls">
       <label class="sort-control">
         <span>Sort by</span>
@@ -402,14 +413,21 @@
 
   <div id="removal-notice" role="status" hidden></div>
 
-  <script src="/app.js"></script>
-  <script src="/series.js"></script>
-  <script src="/editor.js"></script>
-  <script src="/watch.js"></script>
-  <script src="/removal.js"></script>
-  <script src="/downloads.js"></script>
-  <script src="/updates.js"></script>
-  <script src="/movie-updates.js"></script>
-  <script src="/movie-details.js"></script>
+  <script src="/app.js?v=20261228-seek"></script>
+  <script src="/series.js?v=20261228-seek"></script>
+  <script src="/editor.js?v=20261228-seek"></script>
+  <script src="/watch.js?v=20261228-seek"></script>
+  <script src="/removal.js?v=20261228-seek"></script>
+  <script src="/downloads.js?v=20261228-seek"></script>
+  <script src="/updates.js?v=20261228-seek"></script>
+  <script src="/movie-updates.js?v=20261228-seek"></script>
+  <script src="/movie-details.js?v=20261228-seek"></script>
+  <script src="/movie-rename.js?v=20261228-seek"></script>
+  <script src="/progress.js?v=20261228-seek"></script>
+  <script src="/last-played.js?v=20261228-seek"></script>
+  <script src="/popout.js?v=20261228-seek"></script>
+  <script src="/player-resize.js?v=20261228-seek"></script>
+  <script src="/player-seek.js?v=20261228-seek"></script>
+  <script src="/subtitles.js?v=20261228-seek"></script>
 </body>
 </html>

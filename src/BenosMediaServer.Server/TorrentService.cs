@@ -58,6 +58,7 @@ public sealed class TorrentService : BackgroundService
     private string _password = "";
     private TorrentSettings _settings;
     private volatile bool _ready;
+    private volatile string? _startupError;
 
     public TorrentService(LibraryStore store, IOptions<ServerOptions> options, IConfiguration config,
         LibraryRefreshService refresh, ILogger<TorrentService> logger)
@@ -112,6 +113,7 @@ public sealed class TorrentService : BackgroundService
     {
         installed = FindExecutable() is not null,
         running = Running,
+        startupError = Running ? null : _startupError,
         downloadDirectory = DownloadDirectory,
         downloadLimit = _settings.DownloadLimit,
         uploadLimit = _settings.UploadLimit,
@@ -158,6 +160,7 @@ public sealed class TorrentService : BackgroundService
         try
         {
             if (Running) return;
+            _startupError = null;
             await StopProcessAsync();
             var executable = FindExecutable()
                 ?? throw new TorrentException("qBittorrent 5.3 or later was not found. Install qBittorrent and try again.");
@@ -249,7 +252,28 @@ public sealed class TorrentService : BackgroundService
             start.ArgumentList.Add("--no-splash");
             start.ArgumentList.Add($"--webui-port={WebPort}");
             start.ArgumentList.Add($"--torrenting-port={PeerPort}");
-            _process = Process.Start(start) ?? throw new TorrentException("Could not start qBittorrent.");
+            try
+            {
+                _process = Process.Start(start) ?? throw new TorrentException("Could not start qBittorrent.");
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                _logger.LogWarning(ex, "Windows could not start qBittorrent");
+                throw new TorrentException(ex.NativeErrorCode switch
+                {
+                    4551 or 4556 or 4557 or 4558 or 4559 or 1260 =>
+                        "Windows blocked qBittorrent from starting because of its application security policy, such as Smart App Control. qBittorrent is still installed, so you don't need to download it again.",
+                    225 or 226 =>
+                        "Windows antivirus blocked qBittorrent from starting. Check Windows Security for details.",
+                    5 =>
+                        "Windows denied permission to start qBittorrent. Check the permissions for the installed qBittorrent files.",
+                    2 or 3 =>
+                        "Windows could not find the qBittorrent executable or a file it needs to start.",
+                    193 =>
+                        "Windows could not start qBittorrent because the executable is invalid or incompatible with this computer.",
+                    _ => $"Windows could not start qBittorrent (Windows error {ex.NativeErrorCode}): {new System.ComponentModel.Win32Exception(ex.NativeErrorCode).Message}"
+                });
+            }
             AttachToJob(_process);
 
             Exception? lastError = null;
@@ -283,8 +307,16 @@ public sealed class TorrentService : BackgroundService
             }
             throw new TorrentException($"qBittorrent did not respond during startup. {lastError?.Message}");
         }
-        catch
+        catch (Exception ex)
         {
+            _startupError = ex switch
+            {
+                OperationCanceledException => null,
+                TorrentException => ex.Message,
+                UnauthorizedAccessException => $"qBittorrent could not start because access to a required file or folder was denied. {ex.Message}",
+                IOException => $"qBittorrent could not start because a required file or folder could not be read or written. {ex.Message}",
+                _ => $"qBittorrent could not start. {ex.Message}"
+            };
             await StopProcessAsync();
             throw;
         }
@@ -303,6 +335,7 @@ public sealed class TorrentService : BackgroundService
             try
             {
                 await StopProcessAsync();
+                _startupError = null;
                 lock (_stateLock)
                 {
                     _settings.Enabled = false;

@@ -47,6 +47,10 @@
     return window.watchEditor.close();
   }
 
+  function watching() {
+    return detailEl.open || Boolean(window.videoPopout?.isOpen());
+  }
+
   async function playRandomCurrent() {
     if (!random) return;
     clearTimeout(skipTimer);
@@ -55,8 +59,8 @@
     const item = random.queue[random.index];
     updateRandomControls();
     await openDetail(item, true);
-    if (!random || token !== playToken || !detailEl.open) return;
-    wrap.scrollIntoView({ block: "nearest" });
+    if (!random || token !== playToken || !watching()) return;
+    if (detailEl.open) wrap.scrollIntoView({ block: "nearest" });
     if (!playerEl.hasAttribute("src")) return;
     try {
       await playerEl.play();
@@ -102,7 +106,7 @@
     },
     cancel() {
       removalOpen = false;
-      if (random && detailEl.open &&
+      if (random && watching() &&
           (playerEl.ended || playerEl.error || (!playerEl.hasAttribute("src") && !playbackController))) {
         if (playerEl.ended) advanceAutomatically();
         else skipUnavailable();
@@ -150,6 +154,7 @@
 
   function skipUnavailable() {
     if (!random || !detailEl.open || removalOpen) return;
+    if (playbackFallback?.pending || playbackFallback?.active) return;
     clearTimeout(skipTimer);
     const token = playToken;
     if (random.index + 1 >= random.queue.length) {
@@ -165,6 +170,19 @@
   playerEl.addEventListener("error", () => {
     if (playerEl.hasAttribute("src")) skipUnavailable();
   });
+  document.addEventListener("playback-fallback", (event) => {
+    if (!random || currentDetail?.id !== event.detail || !watching()) return;
+    clearTimeout(skipTimer);
+    const token = playToken;
+    playerEl.play().catch((error) => {
+      if (token === playToken && error.name === "NotAllowedError") {
+        showPlaybackStatus("Press play to continue the video.");
+      }
+    });
+  });
+  document.addEventListener("playback-fallback-failed", (event) => {
+    if (currentDetail?.id === event.detail) skipUnavailable();
+  });
   document.addEventListener("playback-preparation-failed", (event) => {
     if (random && currentDetail?.id === event.detail) skipUnavailable();
   });
@@ -172,7 +190,7 @@
   document.addEventListener("watch-editor-closed", () => {
     if (advanceAfterEdit) {
       advanceAfterEdit = false;
-      if (random && detailEl.open) advanceAutomatically();
+      if (random && watching()) advanceAutomatically();
     }
   });
 
@@ -199,9 +217,11 @@
     prepareToLeaveEditor();
   });
 
+  document.addEventListener("popout-stopped", stopRandom);
+
   detailEl.addEventListener("close", () => {
     if (detailEl.open) return;
-    stopRandom();
+    if (!window.videoPopout?.isOpen()) stopRandom();
     window.watchEditor?.close();
   });
 

@@ -109,6 +109,27 @@ public sealed class PlaybackService
         }
     }
 
+    internal void MoveCachedCopy(MediaItemRecord item, string from, string to)
+    {
+        try
+        {
+            string CachePath(string path)
+            {
+                var identity = $"v1|{item.Id}|{Path.GetFullPath(path)}|{item.SizeBytes}|{item.LastWriteUtc.Ticks}";
+                var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity))).ToLowerInvariant();
+                return Path.Combine(_cacheDirectory, hash + ".mp4");
+            }
+            var source = CachePath(from);
+            var destination = CachePath(to);
+            if (File.Exists(source) && !File.Exists(destination))
+                File.Move(source, destination, overwrite: false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            _logger.LogWarning(ex, "Unable to move cached playback for {ItemId}", item.Id);
+        }
+    }
+
     private async Task<(bool Success, string Error)> ConvertAsync(
         string mediaPath, string output, ProbeResult probe, bool copyVideo, CancellationToken token)
     {

@@ -390,6 +390,12 @@ public sealed class LibraryStore
                 item_id TEXT PRIMARY KEY,
                 rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5)
             );
+            CREATE TABLE IF NOT EXISTS media_progress (
+                item_id TEXT PRIMARY KEY,
+                position REAL NOT NULL,
+                duration REAL NOT NULL,
+                updated_utc TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS movie_enrichment (
                 item_id TEXT PRIMARY KEY,
                 genres TEXT,

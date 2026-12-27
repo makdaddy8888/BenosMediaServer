@@ -11,6 +11,9 @@ public static class SeriesClassification
         @"^(?<show>.+?)[\s._-]+(?:S(?<season>\d{1,2})[\s._-]*E(?<episode>\d{1,3})|(?<season>\d{1,2})x(?<episode>\d{2,3})|(?:Season|Series)[\s._-]*(?<season>\d{1,2})[\s._-]*(?:Episode|Ep)[\s._-]*(?<episode>\d{1,3}))(?=$|[\s._-])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    internal static bool LooksLikeEpisode(string fileName) =>
+        EpisodePattern.IsMatch(Path.GetFileNameWithoutExtension(fileName));
+
     public static void Apply(SqliteConnection connection, List<LibraryItemDto> items, string? itemId)
     {
         var movieLibraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

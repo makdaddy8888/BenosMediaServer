@@ -154,6 +154,8 @@ public sealed class LibraryRefreshService
             return;
         }
 
+        // The file may have been renamed since the refresh started.
+        item = _libraryStore.GetItem(item.Id) ?? item;
         var existing = _metadataStore.Get(item.Id);
         if (existing is { MatchStatus: "locked" })
         {
